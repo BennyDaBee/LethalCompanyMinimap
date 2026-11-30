@@ -10,7 +10,6 @@ using HarmonyLib;
 using LethalCompanyMinimap.Component;
 using LethalCompanyMinimap.Patches;
 using UnityEngine;
-using System.Collections;
 
 namespace LethalCompanyMinimap
 {
@@ -19,9 +18,8 @@ namespace LethalCompanyMinimap
     {
         public const string modGUID = "LethalCompanyMinimap";
         public const string modName = "Minimap";
-        public const string modVersion = "1.0.6";
-        public const string modAuthor = "Tyzeron";
-        public const string modRepository = "tyzeron/LethalCompanyMinimap";
+        public const string modVersion = "1.0.9";
+        public const string modAuthor = "BennyTheBee";
 
         public static MouseAndKeyboard defaultGuiKey = MouseAndKeyboard.F1;
         public static MouseAndKeyboard defaultToggleMinimapKey = MouseAndKeyboard.F2;
@@ -56,6 +54,7 @@ namespace LethalCompanyMinimap
         private static ConfigEntry<bool> showHeadCamConfig;
         private static ConfigEntry<bool> freezePlayerIndexConfig;
         public static ConfigEntry<bool> hostOverrideActive;
+        private static ConfigEntry<bool> showExitPathConfig;
 
         public static MinimapMod Instance;
         public static ManualLogSource mls;
@@ -74,9 +73,6 @@ namespace LethalCompanyMinimap
             mls = BepInEx.Logging.Logger.CreateLogSource(modGUID);
             mls.LogInfo($"{modName} {modVersion} loaded!");
 
-            // Start the Task of getting the latest version
-            _ = VersionChecker.GetLatestVersionAsync();
-
             // Patching stuff
             harmony.PatchAll(typeof(ManualCameraRendererPatch));
             harmony.PatchAll(typeof(QuickMenuManagerPatch));
@@ -87,6 +83,7 @@ namespace LethalCompanyMinimap
             harmony.PatchAll(typeof(PlayerControllerBPatch));
             harmony.PatchAll(typeof(RadarBoosterItemPatch));
             harmony.PatchAll(typeof(HUDManagerPatch));
+            harmony.PatchAll(typeof(GameNetworkManagerPatch));
             harmony.PatchAll(typeof(TimeOfDayPatch));
             harmony.PatchAll(typeof(DeadBodyInfoPatch));
             harmony.PatchAll(typeof(TurretPatch));
@@ -130,6 +127,7 @@ namespace LethalCompanyMinimap
             showHeadCamConfig = Config.Bind("Minimap Icons", "Show Head Camera", true, "Toggles visibility of the head-mounted camera on your Minimap");
             freezePlayerIndexConfig = Config.Bind("Advance Settings", "Override Ship Controls", false, "Disables the ability to change the Minimap focus through the ship control panel, allowing Minimap focus changes only through the mod menu");
             hostOverrideActive = Config.Bind("Host Override", "Host Override Active", false, "Indicates if host override is currently active (managed by the mod, do not edit manually)");
+            showExitPathConfig = Config.Bind("Minimap Icons", "Show Exit Path", true, "Toggles the path line to the nearest exit");
             
             // Reset to false on startup so users aren't locked out from previous sessions
             // It will be set to true when host override is enabled, and false when disabled
@@ -169,6 +167,7 @@ namespace LethalCompanyMinimap
                 minimapGUI.showShipArrow = showShipArrowConfig.Value;
                 minimapGUI.showCompass = showCompassConfig.Value;
                 minimapGUI.showHeadCam = showHeadCamConfig.Value;
+                minimapGUI.showExitPath = showExitPathConfig.Value;
             }
         }
 
@@ -200,17 +199,10 @@ namespace LethalCompanyMinimap
                 showShipArrowConfig.Value = minimapGUI.showShipArrow;
                 showCompassConfig.Value = minimapGUI.showCompass;
                 showHeadCamConfig.Value = minimapGUI.showHeadCam;
+                showExitPathConfig.Value = minimapGUI.showExitPath;
             }
 
             freezePlayerIndexConfig.Value = minimapGUI.freezePlayerIndex;
-        }
-        public static IEnumerator SendSettingsToNewPlayerDelayed()
-        {
-            yield return new WaitForSeconds(0.5f);
-            if (minimapGUI != null && minimapGUI.hostOverride)
-            {
-                minimapGUI.SendHostSettingsToClients();
-            }
         }
     }
 }
